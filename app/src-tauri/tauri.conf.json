@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FileSearch",
+  "mainBinaryName": "FileSearch",
+  "version": "0.0.1",
+  "identifier": "com.wwf971.file-search",
+  "build": {
+    "frontendDist": "../frontend/dist",
+    "devUrl": "http://localhost:45441",
+    "beforeBuildCommand": "npm run build:frontend",
+    "beforeDevCommand": "npm run dev:frontend"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "File Search",
+        "width": 1200,
+        "height": 780,
+        "minWidth": 640,
+        "minHeight": 420,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost",
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "nsis"
+    ],
+    "icon": [
+      "../icon/20261213/icon-1024.png",
+      "../icon/20261213/icon.icns",
+      "../icon/20261213/icon.ico"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Agent guide
+
+@AGENTS.md

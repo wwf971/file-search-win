@@ -1,0 +1,39 @@
+[package]
+name = "fsch"
+version = "0.0.1"
+edition = "2024"
+description = "The core of File Search: folders indexed (walked and watched; local NTFS volumes read from their file table), searched by words, wildcards, regular expressions and conditions; queries bookmarked with versions; every capability an api"
+
+[dependencies]
+chrono = "0.4"
+crossbeam-channel = "0.5"
+memchr = "2"
+notify = "8"
+rayon = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+# what rust-apps share (../../../rust-common/AGENTS.md): the error of an answer, the data folder
+common-error = { path = "../../../rust-common/error" }
+common-data-folder = { path = "../../../rust-common/data-folder" }
+# the local api other programs search through (local_api.rs), and the dev server of the command line
+tiny_http = "0.12"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Ioctl",
+  "Win32_System_Threading",
+  "Win32_NetworkManagement_WNet",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Registry",
+  "Win32_System_LibraryLoader",
+] }
+
+[features]
+# kept for the commands that name it (fsch serve is always there now)
+dev-server = []

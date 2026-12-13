@@ -1,0 +1,33 @@
+{
+  "name": "file-search-app",
+  "productName": "FileSearch",
+  "private": true,
+  "version": "0.0.1",
+  "description": "File Search: its window (Tauri) and the page it shows (doc/fsch_impl_ui.md)",
+  "author": "timwang",
+  "type": "commonjs",
+  "scripts": {
+    "dev:frontend": "vite --config frontend/vite.config.mjs",
+    "build:frontend": "vite build --config frontend/vite.config.mjs",
+    "test:frontend": "node --import ./frontend/tests/alias-register.mjs --test frontend/tests/*.test.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@fontsource-variable/geist": "^5.2.0",
+    "@mui/icons-material": "^7.3.0",
+    "@mui/material": "^7.3.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "mobx": "^6.15.0",
+    "mobx-react-lite": "^4.1.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "vite": "^7.3.1"
+  }
+}

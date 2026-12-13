@@ -1,0 +1,7 @@
+node_modules/
+target/
+app/build/
+app/frontend/dist/
+app/src-tauri/gen/
+# the data of a window developed here (FSCH_DATA_DIR unset in a debug build)
+data-dev/
