@@ -1,7 +1,8 @@
 //! What the window asks of the system for the files a search found (doc/fsch_impl_window.md#files):
 //! opened by the program the system opens them with, shown selected in their folder, put on the
 //! clipboard as files (copied or cut, as the file manager does it, so it pastes them), their paths
-//! put there as text, and dragged out to another program.
+//! put there as text, dragged out to another program, and drawn with the icons the file manager
+//! shows for them (common-system's `file_icon_list`).
 //!
 //! Every path is the one the index shows (`Z:\media\a.jpg`, the drive as the person added it): the
 //! system is handed that path, never the server a drive is mapped to, so the file manager opens on
@@ -232,6 +233,44 @@ pub async fn call(app: &AppHandle, name: &str, param: &Value) -> Result<Value, S
             {
                 let _ = text;
                 Ok(json!({ "isCopied": false }))
+            }
+        }
+        // the icons of the file manager (doc/fsch_impl_window.md#icons): by type (nothing read), or each
+        // file's own (a program, a shortcut, a folder); the pictures the page has not got yet, as PNGs
+        "shell/icons" => {
+            #[cfg(windows)]
+            {
+                use base64::Engine;
+                let is_by_type = param["isByType"].as_bool().unwrap_or(false);
+                let ask_list: Vec<common_system::FileIconAsk> = param["itemList"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|item| common_system::FileIconAsk { path: item["path"].as_str().unwrap_or("").to_string(), is_dir: item["isDir"].as_bool().unwrap_or(false) })
+                    .collect();
+                let known: std::collections::HashSet<String> = param["keyKnownList"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+                let (icon_list, image_by_key) = tauri::async_runtime::spawn_blocking(move || {
+                    let icon_list = common_system::file_icon_list(&ask_list, is_by_type);
+                    let mut image_by_key = serde_json::Map::new();
+                    for icon in icon_list.iter().flatten() {
+                        if known.contains(&icon.key) || image_by_key.contains_key(&icon.key) {
+                            continue;
+                        }
+                        if let Some(png) = common_system::file_icon_png(&icon.key) {
+                            image_by_key.insert(icon.key.clone(), json!(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png))));
+                        }
+                    }
+                    (icon_list, image_by_key)
+                })
+                .await
+                .map_err(|error| error.to_string())?;
+                let icon_list: Vec<Value> = icon_list.iter().map(|icon| icon.as_ref().map(|icon| json!({ "key": icon.key, "isOwn": icon.is_own })).unwrap_or(Value::Null)).collect();
+                Ok(json!({ "isSupported": true, "iconList": icon_list, "imageByKey": image_by_key }))
+            }
+            #[cfg(not(windows))]
+            {
+                // the page keeps its own marks
+                Ok(json!({ "isSupported": false }))
             }
         }
         "shell/dragOut" => {

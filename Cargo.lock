@@ -498,6 +498,15 @@ name = "common-error"
 version = "0.1.0"
 
 [[package]]
+name = "common-system"
+version = "0.1.0"
+dependencies = [
+ "common-error",
+ "png",
+ "windows",
+]
+
+[[package]]
 name = "concurrent-queue"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -997,6 +1006,8 @@ dependencies = [
 name = "file-search"
 version = "0.0.1"
 dependencies = [
+ "base64 0.23.1",
+ "common-system",
  "fsch",
  "serde_json",
  "tauri",

@@ -29,6 +29,8 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager, RunEvent};
 
 pub const MAIN: &str = "main";
+/// what the page is told when its window's frame is pressed (the title bar), which it never sees itself
+const EVENT_FRAME_PRESS: &str = "window-frame-press";
 
 fn core_of(app: &AppHandle) -> Arc<Api> {
     Arc::clone(&app.state::<Arc<Api>>())
@@ -93,6 +95,29 @@ fn console_attach() {
 
 #[cfg(not(windows))]
 fn console_attach() {}
+
+/// a press on the window's title bar (or its buttons, its edges) told to the page, which closes the menu
+/// open: the page sees no press there, a desktop program's menu closes at one. Told from another thread,
+/// as the window's own message is being handled
+fn frame_press_follow(app: &AppHandle) {
+    #[cfg(windows)]
+    if let Some(window) = app.get_webview_window(MAIN) {
+        let Ok(hwnd) = window.hwnd() else { return };
+        let handle = app.clone();
+        let told = move || {
+            let handle = handle.clone();
+            std::thread::spawn(move || {
+                use tauri::Emitter;
+                let _ = handle.emit_to(MAIN, EVENT_FRAME_PRESS, ());
+            });
+        };
+        if let Err(error) = common_system::window_frame_press_follow(hwnd.0 as isize, told) {
+            eprintln!("File Search: {}", error.message);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (app, EVENT_FRAME_PRESS);
+}
 
 const CLI_COMMAND_LIST: &[&str] = &["search", "bookmark", "bookmarks", "status", "call", "mcp", "help", "--help"];
 
@@ -164,6 +189,7 @@ fn main() {
                     let _ = window.minimize();
                 }
             }
+            frame_press_follow(app.handle());
             // local NTFS drives read from their file table: the helper asked for at each start (Windows asks the person)
             if core_setup.config.get("index.ntfsFast").as_bool() == Some(true) && !fsch::ntfs::is_elevated() {
                 let core = Arc::clone(&core_setup);

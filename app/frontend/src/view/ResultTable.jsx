@@ -1,5 +1,6 @@
 // The results (doc/fsch_impl_ui.md#the-results): the kit's VirtualTable over the search, a window of rows
-// read at a time as it scrolls. A row: its mark (a folder, a kind of file), its name and its folder with
+// read at a time as it scrolls. A row: its icon (the one the file manager shows; in a browser, a mark of
+// its kind), its name and its folder with
 // what the words matched marked, its size and the time it was changed (with the zone). Selected as in
 // a file manager; a double click or Enter opens, Ctrl+Enter shows it in its folder, Ctrl+C and Ctrl+X
 // put the files on the clipboard, a drag takes them to another program, the right button has the rest.
@@ -24,9 +25,9 @@ import { timeOfMs } from '@wwf971/react-comp-misc/mui/time-text.js';
 import { VirtualTable } from '@wwf971/react-comp-misc/mui/VirtualTable.jsx';
 import { t } from '../i18n.js';
 import { resultMenuOpen, tableActionRef, tableKeyHandle } from '../command.js';
-import { resultDragOut, resultOpen, rowsNeed, selectionSet, sortChange, store } from '../store.js';
+import { icon, iconTypeOf, resultDragOut, resultOpen, rowsNeed, selectionSet, sortChange, store } from '../store.js';
 
-// the mark of a file by its extension
+// the mark of a file by its extension, where the system gives no icon (a page in a browser)
 const KIND_BY_EXT = new Map([
   ...['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg', 'heic', 'tif', 'tiff', 'ico', 'raw', 'cr2', 'nef', 'psd'].map((one) => [one, [ImageOutlined, '#1e88e5']]),
   ...['mp4', 'mkv', 'mov', 'avi', 'wmv', 'webm', 'flv', 'm4v', 'ts'].map((one) => [one, [MovieOutlined, '#8e24aa']]),
@@ -39,7 +40,20 @@ const KIND_BY_EXT = new Map([
   ['pdf', [PictureAsPdfOutlined, '#e53935']],
 ]);
 
-function RowIcon({ row }) {
+const ICON_SX = { width: 16, height: 16, flex: 'none' };
+
+// the icon the file manager shows: the file's own, else its type's; its room kept while it is asked
+const RowIcon = observer(function RowIcon({ row }) {
+  if (icon.isSupported) {
+    const key = icon.keyByPath.get(row.path) ?? icon.keyByType.get(iconTypeOf(row));
+    const url = key ? icon.imageByKey.get(key) : null;
+    if (url) return <Box component="img" src={url} alt="" draggable={false} sx={ICON_SX} />;
+    if (key === undefined) return <Box sx={ICON_SX} />;
+  }
+  return <RowMark row={row} />;
+});
+
+function RowMark({ row }) {
   if (row.isDir) return <FolderOutlined sx={{ fontSize: 17, color: '#f0a30a', flex: 'none' }} />;
   const at = row.name.lastIndexOf('.');
   const [Icon, color] = KIND_BY_EXT.get(at > 0 ? row.name.slice(at + 1).toLowerCase() : '') ?? [InsertDriveFileOutlined, 'var(--mui-palette-text-secondary)'];

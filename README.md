@@ -2,6 +2,18 @@
 
 `file-search-win`: a tool for Windows that finds files and folders by their names as you type, over the drives and folders you choose, a network drive included. Written in Rust with a Tauri window: the app is `FileSearch.exe`, with `fsch.exe` beside it, its command line for scripts and AI agents.
 
+## Always current: changes followed as they happen, and read again on a schedule
+
+**The index is kept up to date in two ways at once**, set per location (Settings › Locations):
+
+| how | what happens | by default |
+| --- | --- | --- |
+| **As they happen** (*Follow its changes*) | while the app runs, a file or folder created, removed or renamed under a location is in the index at once. Windows says what changed (on a network share, what its server reports); a local NTFS drive read from its file table is followed by its change journal. When Windows reports too many changes at once to tell them apart, the location is read again whole | on, for every location |
+| **On a schedule** (*Read it again every … minutes*) | the location read again whole, every so many minutes | off for a local folder or drive; **every 60 minutes for a network share**, whose server may not report every change |
+| **At a start** | what changed while the app was closed: a local NTFS drive goes on from its change journal (only the changes are read); any other location is read again | on |
+
+Two limits: changes are followed only while the app runs (the next start catches up), and the schedule is an interval in minutes, **not a time of day** ("every day at 3:00" is not built yet; Everything has it for its folder indexes). Details: [`doc/fsch_core.md#kept-current`](doc/fsch_core.md#kept-current).
+
 ## Its relationship with Everything
 
 File Search is inspired by [Everything](https://www.voidtools.com/) by voidtools, the well-known instant file search for Windows, and works much the way it does. It is **an independent program written from scratch**: no code, binary, file format, icon or text of Everything is in it, and it is not affiliated with or endorsed by voidtools. Everything is freeware and closed source; what File Search shares with it are the ideas that are public and the facilities of Windows that anyone may use:
@@ -23,7 +35,7 @@ Everything does much that File Search does not (yet): searching inside files, it
 
 ## What it does
 
-- **Indexes the locations you add**: a drive, a folder, a network drive as you mapped it. Their paths stay as you typed them (`Z:\media\…`), shown, opened and copied so. Local NTFS drives can be read from their file table (a million names in seconds, with the permission of an administrator); anything else is read by walking its folders. Changes are followed as they happen; a network share is also read again every hour (or as often as you say). What was read is kept, so the next start searches at once.
+- **Indexes the locations you add**: a drive, a folder, a network drive as you mapped it. Their paths stay as you typed them (`Z:\media\…`), shown, opened and copied so. Local NTFS drives can be read from their file table (a million names in seconds, with the permission of an administrator); anything else is read by walking its folders. **Kept current both ways: changes followed as they happen, and each location read again on a schedule** (a network share every hour by default; see [above](#always-current-changes-followed-as-they-happen-and-read-again-on-a-schedule)). What was read is kept, so the next start searches at once.
 - **Searches at every letter**: words joined by spaces (all must match, any order), quotes, `|` for either, `!` for not, `*` and `?` wildcards, regular expressions; names or whole paths (a word with `/` or `\` always reads the path); files, folders or both; case or not. What matched is marked.
 - **Conditions** on the name, path, folder, extension, kind, size, date modified and folder it is in, joined by all of / any of / not, nested.
 - **Works with the files** as a file manager does: double click opens, Ctrl+Enter shows it in its folder, Ctrl+C / Ctrl+X put the files on the clipboard (paste them in Explorer), Ctrl+Shift+C copies the paths, a drag takes them to another program; copy the name, the path or the folder's path from the menu.

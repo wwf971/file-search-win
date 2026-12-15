@@ -2,7 +2,7 @@
 
 # File Search: the model
 
-File Search finds the files and folders of the places a person chose by their names, at every letter typed: the names are read once into memory, kept current while the app runs, and every search reads all of them (millions in a few milliseconds).
+File Search finds the files and folders of the places a person chose by their names, at every letter typed: the names are read once into memory, kept current while the app runs, and every search reads all of them (millions in a few milliseconds). **Kept current in two ways at once: changes followed as they happen, and each location read again on a schedule** ([Kept current](#kept-current)).
 
 <a id="locations"></a>
 
@@ -37,6 +37,20 @@ The index is a **tree per location**: an entry per file or folder (its name, its
 - **Gone on from at a start** (a drive read from its file table): the changes since the last run are read from the volume's change journal and put in, as Everything does; nothing is read anew (`fsch_impl_ntfs.md#going-on-at-a-start`).
 - **Scanned**: read anew in the background (a walked location at a start, unless the setting says not; by hand; every so many minutes), the new tree replacing the old one when done. What changed while it was scanned is put into the new tree once it is in place.
 - **Followed**: while the app runs, what the system says changed under a location (a file created, removed, renamed; a folder appeared, walked whole) is put into its tree at once. On a network drive the server says it (SMB change notifications); where it says too little or loses count, the location is scanned again.
+
+<a id="kept-current"></a>
+
+### Kept current: as changes happen, and on a schedule
+
+**Both at once, set per location** (Settings › Locations):
+
+| how | what happens | by default | where |
+| --- | --- | --- | --- |
+| **As they happen**: *Follow its changes* (`isWatched`) | while the app runs, what is created, removed or renamed is put in at once. A walked location: the system's change notifications (ReadDirectoryChangesW on Windows, FSEvents on a Mac; on a share, what its server sends), gathered 300 ms; told too many at once to tell apart, the location is scanned again whole. A location read from its file table: its volume's change journal, read every half second | on, every location | `index.rs` `watch_start`; `fsch_impl_ntfs.md#following` |
+| **On a schedule**: *Read it again every … minutes* (`rescanMinutes`; 0 never) | the location scanned again whole, the clock looked at every 20 s | 0 for a local location; **60 for a network share** (its server may not say every change) | `index.rs` `tick` |
+| **At a start** | a location read from its file table goes on from its change journal (only the changes); a walked one is scanned again (`index.scanOnStart`) | on | `fsch_impl_ntfs.md#going-on-at-a-start` |
+
+Not yet (`fsch_impl_TODO.md`): a schedule by the clock ("every day at 3:00", a day of the week), as Everything has for its folder indexes; the schedule here is an interval. Changes are followed only while the app runs; the next start catches up.
 
 How a location is read:
 

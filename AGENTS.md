@@ -1,6 +1,6 @@
 # Agent guide
 
-File Search (`fsch`): the files and folders of the locations a person adds (drives, folders, a network drive as they mapped it) found by their names at every letter typed; queries bookmarked in folders, with versions; queries recent once something was done with what they found. This repository is the app; the folder holding it (`../AGENTS.md`), the one above (`../../AGENTS.md`: rust-apps, and the Rust code its programs share in `rust-common/`) and react-doc-apps' guide (`@react-doc-apps/AGENTS.md`: the Material UI kit its page is drawn with) are read first.
+File Search (`fsch`): the files and folders of the locations a person adds (drives, folders, a network drive as they mapped it) found by their names at every letter typed, **kept current both as changes happen and on a schedule** (`doc/fsch_core.md#kept-current`); queries bookmarked in folders, with versions; queries recent once something was done with what they found. This repository is the app; the folder holding it (`../AGENTS.md`), the one above (`../../AGENTS.md`: rust-apps, and the Rust code its programs share in `rust-common/`) and react-doc-apps' guide (`@react-doc-apps/AGENTS.md`: the Material UI kit its page is drawn with) are read first.
 
 ```text
 core/                    the crate fsch: every capability, an api each; no window (doc/fsch_impl.md)

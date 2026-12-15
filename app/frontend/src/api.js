@@ -61,3 +61,10 @@ export async function windowTitleSet(title) {
   const { getCurrentWindow } = await import('@tauri-apps/api/window');
   await getCurrentWindow().setTitle(title);
 }
+
+// a press on the frame of the window (its title bar), which the page never sees: told by the window
+export async function framePressListen(onPress) {
+  if (!tauri) return () => {};
+  const { listen } = await import('@tauri-apps/api/event');
+  return listen('window-frame-press', () => onPress());
+}

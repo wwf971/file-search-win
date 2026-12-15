@@ -20,6 +20,9 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies]
+common-system = { path = "../../../../rust-common/system" }
+# the icons of the file manager handed to the page as PNGs (shell/icons)
+base64 = "0.23"
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security",

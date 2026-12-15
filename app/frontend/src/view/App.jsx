@@ -10,9 +10,9 @@ import Box from '@mui/material/Box';
 import Divider from '@mui/material/Divider';
 import Snackbar from '@mui/material/Snackbar';
 import { LanguageButton } from '@wwf971/react-comp-misc/mui/LanguageButton.jsx';
-import { MenuBar, PointMenu } from '@wwf971/react-comp-misc/mui/MenuBar.jsx';
+import { MenuBar, menuAllClose, PointMenu } from '@wwf971/react-comp-misc/mui/MenuBar.jsx';
 import { language, LANGUAGE_LIST, t } from '../i18n.js';
-import { windowTitleSet } from '../api.js';
+import { framePressListen, windowTitleSet } from '../api.js';
 import { configSet, start, store } from '../store.js';
 import { menuListOf, keyHandle } from '../command.js';
 import { BookmarkDialog, ConfirmDialog } from './BookmarkDialog.jsx';
@@ -30,7 +30,12 @@ export const App = observer(function App() {
     start();
     const listener = (event) => keyHandle(event);
     window.addEventListener('keydown', listener);
-    return () => window.removeEventListener('keydown', listener);
+    // a press on the title bar closes the menu open, as a press anywhere in the page does
+    const unlisten = framePressListen(menuAllClose);
+    return () => {
+      window.removeEventListener('keydown', listener);
+      unlisten.then((stop) => stop());
+    };
   }, []);
   // the window says what is searched: the words typed, or the bookmark taken
   const title = store.query.text.trim() ? `${store.query.text.trim()} - ${t('File Search')}` : t('File Search');

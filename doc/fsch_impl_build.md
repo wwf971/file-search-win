@@ -39,6 +39,19 @@ launch-dev fs-win              # (file-search-win, fsch-win) build win, then ../
 
 `copy_to_dest.py` stands beside the repository (it names the test machine) and copies the exes (`FileSearch.exe`, `fsch.exe`) to `Project-Code/.cache/file-search/app/` on pc-x17 when they are newer; an `fsch.exe` in use (an agent's MCP server) is renamed and the new one put beside it. The data is in `.cache/file-search/data/` there, never touched. A copy running there is asked to quit (`FileSearch.exe --quit`, run in the desktop session by a scheduled task: what it holds is saved as it ends), ended by force when it does not, replaced, and started again; still running, its file is renamed and the new one put in place.
 
+<a id="releasing"></a>
+
+## Releasing
+
+While the project is young there are **no version numbers: one release, `latest`, replaced by each release** (the versions in `Cargo.toml`, `tauri.conf.json` and `package.json` stay 0.0.1 until the project is stable enough for numbered releases).
+
+```sh
+launch-dev fs-release          # (file-search-release) build win, then app/script-build/release-latest.js
+cd app && node script-build/release-latest.js [--no-build]
+```
+
+The script zips `app\FileSearch.exe` and `app\fsch.exe` as `FileSearch-windows-x64.zip` (Windows only), takes away the release `latest` and its tag, puts the tag on the commit checked out (which must be pushed: it refuses otherwise) and makes the release again; its notes say the commit and the time it was built. The download stays at one address: `https://github.com/wwf971/file-search-win/releases/download/latest/FileSearch-windows-x64.zip`.
+
 ## Looking at it on Windows
 
 The core alone over SSH (an administrator's session on pc-x17 is elevated: volumes are read in it): `cargo xwin build --release -p fsch --features dev-server --bin fsch --target x86_64-pc-windows-msvc`, copied to `.cache/fsch-test/`, `fsch ntfs C:`, or `fsch serve` with `FSCH_DATA_DIR` there and `ssh -L` to it. The window, the clipboard and drags only in the desktop session (a scheduled task, as Screen Capture's tests do): look whether the person is at the machine first (`quser`: idle "无" is someone there).

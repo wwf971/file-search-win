@@ -202,6 +202,85 @@ function selectedKeyList() {
   return list;
 }
 
+// ---- the icons of the file manager -------------------------------------------------------------
+
+// What the file manager shows for each row (doc/fsch_impl_window.md#icons), asked of the window: the icon
+// of its type first (nothing read: a folder, a file of its extension), then a file's own where its type
+// has them (a program, a shortcut with its arrow, an icon file, a folder) asked by its path, out of the
+// way of the first. Kept for as long as the page is open. Elsewhere than in the window, the page's own marks
+export const icon = observable({
+  // until the window says it has none (a page in a browser: its first ask is refused)
+  isSupported: true,
+  // the picture of a key (a data URL of a PNG)
+  imageByKey: new Map(),
+  // 'dir' | 'ext:pdf' → its key (null: the system has none)
+  keyByType: new Map(),
+  // path → the key of the file's own icon (null: not read; its type's stands)
+  keyByPath: new Map(),
+});
+// the types whose files each have their own icon, asked by path; what is being asked
+const iconOwnTypeSet = new Set();
+const iconTypeAskSet = new Set();
+const iconPathAskSet = new Set();
+const ICON_PATH_KEPT_MAX = 50000;
+const ICON_ASK_CHUNK = 64;
+
+const extOf = (name) => {
+  const at = name.lastIndexOf('.');
+  return at > 0 ? name.slice(at + 1).toLowerCase() : '';
+};
+export const iconTypeOf = (row) => (row.isDir ? 'dir' : `ext:${extOf(row.name)}`);
+
+async function iconCall(rowList, isByType) {
+  try {
+    const said = await call('shell/icons', { itemList: rowList.map((row) => ({ path: row.path, isDir: row.isDir })), isByType, keyKnownList: [...icon.imageByKey.keys()] });
+    if (!said?.isSupported) {
+      icon.isSupported = false;
+      return null;
+    }
+    runInAction(() => { for (const [key, url] of Object.entries(said.imageByKey ?? {})) icon.imageByKey.set(key, url); });
+    return said.iconList ?? [];
+  } catch {
+    // a page in a browser: no window to ask
+    icon.isSupported = false;
+    return null;
+  }
+}
+
+export async function iconsNeed(rowList) {
+  if (!icon.isSupported || !rowList.length) return;
+  // a type not met yet: one row of it, asked by type
+  const typeAsk = new Map();
+  for (const row of rowList) {
+    const type = iconTypeOf(row);
+    if (!icon.keyByType.has(type) && !iconTypeAskSet.has(type) && !typeAsk.has(type)) typeAsk.set(type, row);
+  }
+  if (typeAsk.size) {
+    for (const type of typeAsk.keys()) iconTypeAskSet.add(type);
+    const said = await iconCall([...typeAsk.values()], true);
+    for (const type of typeAsk.keys()) iconTypeAskSet.delete(type);
+    if (!said) return;
+    runInAction(() => {
+      [...typeAsk.keys()].forEach((type, at) => {
+        icon.keyByType.set(type, said[at]?.key ?? null);
+        if (said[at]?.isOwn) iconOwnTypeSet.add(type);
+      });
+    });
+  }
+  // a file's own icon: of the types having them, not of a row gone from the disk
+  const pathAsk = rowList.filter((row) => !row.isGone && iconOwnTypeSet.has(iconTypeOf(row)) && !icon.keyByPath.has(row.path) && !iconPathAskSet.has(row.path));
+  if (!pathAsk.length) return;
+  if (icon.keyByPath.size > ICON_PATH_KEPT_MAX) icon.keyByPath.clear();
+  for (const row of pathAsk) iconPathAskSet.add(row.path);
+  for (let at = 0; at < pathAsk.length; at += ICON_ASK_CHUNK) {
+    const chunk = pathAsk.slice(at, at + ICON_ASK_CHUNK);
+    const said = await iconCall(chunk, false);
+    for (const row of chunk) iconPathAskSet.delete(row.path);
+    if (!said) return;
+    runInAction(() => chunk.forEach((row, index) => icon.keyByPath.set(row.path, said[index]?.key ?? null)));
+  }
+}
+
 // rows in sight: read a block at a time, each block once per search
 export function rowsNeed(start, end) {
   const searchId = store.search.id;
@@ -225,6 +304,7 @@ export function rowsNeed(start, end) {
         }
         store.rowVersion += 1;
       });
+      iconsNeed(said.rowList.filter((row) => row.key));
       if (said.isStale) searchRun({ isRefresh: true });
     }).catch(() => {
       blockDoneSet.delete(blockKey);
